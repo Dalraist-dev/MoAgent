@@ -3,9 +3,10 @@
 # Imports
 
 import os
+import sys
 from dotenv import load_dotenv
-
 from google import genai
+from google.genai import types
 
 
 # Global Variables
@@ -19,10 +20,20 @@ client = genai.Client(api_key=api_key)
 
 def main():
     print("Hello from MoAgent!")
+    if len(sys.argv) > 1:
+        user_prompt = sys.argv[1]
+        additional_args = sys.argv[1:]
+    else:
+        print("Please run program with a query. For example: Why is MoAgent the best? Alternatively, you can add --verbose after the prompt for additional usage details.")
+        sys.exit(1)
+
+    messages = [
+        types.Content(role = "user", parts = [types.Part(text = user_prompt)]),
+    ]
 
     response = client.models.generate_content(
-        model='gemini-2.0-flash-001', 
-        contents='Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum.'
+        model = 'gemini-2.0-flash-001', 
+        contents = messages
     )
 
     usage_data = response.usage_metadata
@@ -30,8 +41,10 @@ def main():
     response_token = usage_data.candidates_token_count
 
     print(response.text)
-    print(f"Prompt Tokens: {prompt_token}")
-    print(f"Response Tokens: {response_token}")
+    if "--verbose" in additional_args:
+        print(f"User prompt: {user_prompt}")
+        print(f"Prompt tokens: {prompt_token}")
+        print(f"Response tokens: {response_token}")
 
 
 # Keep at End of File
