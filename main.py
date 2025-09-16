@@ -7,19 +7,22 @@ import sys
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from functions.get_files_info import get_files_info
 
-
-# Global Variables
-
-load_dotenv()
-api_key = os.environ.get("GEMINI_API_KEY")
-
-client = genai.Client(api_key=api_key)
 
 # Main Functions & Methods
 
 def main():
-    print("Hello from MoAgent!")
+
+    # Global Variables
+
+    load_dotenv()
+    api_key = os.environ.get("GEMINI_API_KEY")
+    client = genai.Client(api_key=api_key)
+
+
+    # Primary 
+
     if len(sys.argv) > 1:
         user_prompt = sys.argv[1]
         additional_args = sys.argv[1:]
