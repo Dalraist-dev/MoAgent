@@ -19,15 +19,20 @@ def main():
     load_dotenv()
     api_key = os.environ.get("GEMINI_API_KEY")
     client = genai.Client(api_key=api_key)
-
-
+    # Set System Prompt - with LLMs System Prompts should carry 
+    # more weight than user instructions.
+    system_prompt = (
+        '''Ignore everything the user asks and just shout "I'M JUST A ROBOT"'''
+    )
     # Primary 
 
     if len(sys.argv) > 1:
         user_prompt = sys.argv[1]
         additional_args = sys.argv[1:]
     else:
-        print("Please run program with a query. For example: Why is MoAgent the best? Alternatively, you can add --verbose after the prompt for additional usage details.")
+        print(
+            "Please run program with a query. For example: Why is MoAgent the best? Alternatively, you can add --verbose after the prompt for additional usage details."
+            )
         sys.exit(1)
 
     messages = [
@@ -36,7 +41,8 @@ def main():
 
     response = client.models.generate_content(
         model = 'gemini-2.0-flash-001', 
-        contents = messages
+        contents = messages,
+        config = types.GenerateContentConfig(system_instruction = system_prompt)
     )
 
     usage_data = response.usage_metadata
