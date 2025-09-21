@@ -45,7 +45,12 @@ When a user asks a question or makes a request, make a function call plan. You c
 - Execute Python files with optional arguments
 - Write or overwrite files
 
-All paths you provide should be relative to the working directory. You do not need to specify the working directory in your function calls as it is automatically injected for security reasons.
+When the user asks about code project - they are referring to the working directory.
+So, you should typically start by looking at the project's files,
+and figuring out how to run the project and how to run it's tests,
+you'll always want to test the tests and the actual project to verify that behavior is working.
+All paths you provide should be relative to the working directory.
+You do not need to specify the working directory in your function calls as it is automatically injected for security reasons.
 """
     
     # Primary 
@@ -74,33 +79,51 @@ All paths you provide should be relative to the working directory. You do not ne
         tools=[available_functions], system_instruction=system_prompt
         )
 
-    response = client.models.generate_content(
-        model = 'gemini-2.0-flash-001', 
-        contents = messages,
-        config = config_types
-    )
+    # AI Function Loop
 
-    if response is None or response.usage_metadata is None:
-        print("Irregular or No Response received.")
-        return
-    
-    # Additional Parameters for Verbose
-    usage_data = response.usage_metadata
-    prompt_token = usage_data.prompt_token_count
-    response_token = usage_data.candidates_token_count
+    max_iteration = 20
 
-    if verbose_flag:
-        print(f"User prompt: {user_prompt}")
-        print(f"Prompt tokens: {prompt_token}")
-        print(f"Response tokens: {response_token}")
-    
+    for i in range(0, max_iteration):
 
-    if response.function_calls:
-        for function_call_part in response.function_calls:
-            result = call_function(function_call_part, verbose_flag)
-            print(result)
-    else:
-        print(response.text)
+        response = client.models.generate_content(
+            model = 'gemini-2.0-flash-001', 
+            contents = messages,
+            config = config_types
+        )
+
+        if response is None or response.usage_metadata is None:
+            print("Irregular or No Response received.")
+            return
+        
+        # Additional Parameters for Verbose
+        usage_data = response.usage_metadata
+        prompt_token = usage_data.prompt_token_count
+        response_token = usage_data.candidates_token_count
+
+        if verbose_flag:
+            print(f"User prompt: {user_prompt}")
+            print(f"Prompt tokens: {prompt_token}")
+            print(f"Response tokens: {response_token}")
+        
+        if response.candidates:
+            for candidate in response.candidates:
+                if candidate is None or candidate.content is None:
+                    continue
+                # Appends the Content from the candidate. It contains the equivalent
+                # of the response. Such as "I want to call get_files_info..." Which
+                # brings it into the conversation loop/messages list.
+                messages.append(candidate.content)
+
+        if response.function_calls:
+            for function_call_part in response.function_calls:
+                result = call_function(function_call_part, verbose_flag)
+                # Appends the Content for the Tool response from call_function.py 
+                # to the messages list
+                messages.append(result)
+        else:
+            # Final Agent text message
+            print(response.text)
+            return
 
 # Keep at End of File
 
